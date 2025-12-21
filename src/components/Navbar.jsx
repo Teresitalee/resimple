@@ -5,14 +5,11 @@ import logo from '../assets/Logo-ReSimple.svg';
 const Navbar = () => {
     return (
         <nav className="navbar">
-            {/* 1. Logo a la izquierda */}
             <div className="nav-logo">
                 <img src={logo} alt="Logo ReSimple" />
             </div>
-            {/* Espaciador para equilibrar el logo de la derecha */}
             <div className="nav-spacer"></div>
 
-            {/* Botones de navegación al centro */}
             <div className="nav-container">
                 <NavLink to="/mappage" className={({ isActive }) => isActive ? 'nav-btn active' : 'nav-btn'}>
                     <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -28,7 +25,7 @@ const Navbar = () => {
                         <rect x="14" y="12" width="7" height="9"></rect>
                         <rect x="3" y="16" width="7" height="5"></rect>
                     </svg>
-                    Dashboard KPISs
+                    Dashboard KPIs
                 </NavLink>
             </div>
         </nav>

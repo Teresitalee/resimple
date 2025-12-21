@@ -32,11 +32,10 @@ const MapPage = () => {
     useEffect(() => {
         fetchRecyclingPoints()
             .then(data => {
-                console.log("¡Datos recibidos!", data); // Debería mostrar un array de 128 elementos
                 setPoints(data || []);
             })
             .catch(err => {
-                alert("Error de conexión: Verifica tu Master Key en fetchPoints.js");
+                alert("Error de conexión, intenta nuevamente");
                 console.error(err);
             });
     }, []);
@@ -122,7 +121,7 @@ const MapPage = () => {
         setViewState({
             longitude: feature.geometry.coordinates[0],
             latitude: feature.geometry.coordinates[1],
-            zoom: 16, // Zoom cercano para destacar
+            zoom: 16,
             transitionDuration: 1000
         });
     };
@@ -140,11 +139,7 @@ const MapPage = () => {
             />
 
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                {/* IMPORTANTE: onApply debe coincidir con el nombre en FilterPanel.jsx */}
-
                 <FilterPanel onApply={(f) => setActiveFilters(prev => ({ ...prev, ...f }))} />
-
-                {/* NUEVO: Control del Radio Button */}
                 <div style={{ padding: '10px', background: '#f9f9f9', borderBottom: '1px solid #ccc' }}>
                     <label style={{ cursor: 'pointer', fontWeight: 'bold' }}>
                         <input

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import '../styles/main.css'
 
-// 1. Definir el estado inicial fuera para que handleClear pueda usarlo
 const initialState = {
     idPoint: '',
     typePoint: '',
@@ -27,7 +26,6 @@ const FilterPanel = ({ onApply }) => {
         setFields({ ...fields, selectedMaterials: updated });
     };
 
-    // Selector múltiple tradicional (HTML nativo)
     const handleSelectChange = (e) => {
         const values = Array.from(e.target.selectedOptions, option => option.value);
         setFields({ ...fields, selectedMaterials: values });
@@ -35,7 +33,7 @@ const FilterPanel = ({ onApply }) => {
 
     const handleClear = () => {
         setFields(initialState);
-        onApply(initialState); // Resetea el mapa también
+        onApply(initialState);
     };
 
     return (
