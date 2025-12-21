@@ -105,6 +105,11 @@ const MapPage = () => {
 
     const handleComunaChange = (comuna) => {
         setActiveFilters(prev => ({ ...prev, comuna }));
+        // Si se deselecciona la comuna, apagamos el destacado
+        if (!comuna) {
+            setHighlightNearest(false);
+        }
+
         const feature = points.find(f => f.properties?.communeInfo?.communeName === comuna);
         if (feature) {
             setViewState({
@@ -145,7 +150,12 @@ const MapPage = () => {
                         <input
                             type="radio"
                             checked={highlightNearest}
-                            onClick={() => setHighlightNearest(!highlightNearest)}
+                            onClick={() => {
+                                if (activeFilters.comuna) {
+                                    setHighlightNearest(!highlightNearest);
+                                }
+                            }}
+                            disabled={!activeFilters.comuna}
                             readOnly
                         />
                         Ver punto más cercano al centro de {activeFilters.comuna || "la comuna"}
