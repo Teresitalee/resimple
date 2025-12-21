@@ -1,17 +1,23 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import './styles/main.css'
+// App.jsx (Modificado)
+import { Routes, Route, Navigate } from 'react-router-dom';
+import Navbar from './components/Navbar';
+import MapPage from './views/MapPage';
+import Dashboard from './views/Dashboard';
 
 function App() {
-
-
   return (
     <>
-      <div>
-        <h1>ReSimple puntos de reciclaje</h1>
-      </div>
+      <Navbar />
+      <Routes>
+        {/* Redirección por defecto */}
+        <Route path="/" element={<Navigate to="/mappage" />} />
+
+        {/* Rutas */}
+        <Route path="/mappage" element={<MapPage />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+      </Routes>
     </>
-  )
+  );
 }
 
-export default App
+export default App;
