@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import '../styles/main.css'
 
 const initialState = {
@@ -7,12 +7,17 @@ const initialState = {
     namePoint: '',
     minCapacity: '',
     maxCapacity: '',
-    selectedMaterials: []
+    selectedMaterials: [],
+    highlightNearest: false,
+    comuna: '',
 };
 
-const FilterPanel = ({ onApply }) => {
+const FilterPanel = ({ onApply, activeFilters, comunas }) => {
     const materialOptions = ["PLASTICO", "VIDRIO", "PAPEL", "CARTON", "METAL", "PILAS"];
-    const [fields, setFields] = useState(initialState);
+    const [fields, setFields] = useState({
+        ...initialState,
+        comuna: activeFilters.comuna || ''
+    });
 
     const handleChange = (e) => setFields({ ...fields, [e.target.name]: e.target.value });
 
@@ -26,10 +31,9 @@ const FilterPanel = ({ onApply }) => {
         setFields({ ...fields, selectedMaterials: updated });
     };
 
-    const handleSelectChange = (e) => {
-        const values = Array.from(e.target.selectedOptions, option => option.value);
-        setFields({ ...fields, selectedMaterials: values });
-    };
+    useEffect(() => {
+        setFields(prev => ({ ...prev, highlightNearest: activeFilters.highlightNearest }));
+    }, [activeFilters.highlightNearest]);
 
     const handleClear = () => {
         setFields(initialState);
@@ -39,6 +43,18 @@ const FilterPanel = ({ onApply }) => {
     return (
         <div className="filter-panel" style={{ padding: '10px', background: '#fff', borderBottom: '1px solid #ccc', display: 'flex', flexDirection: 'column', gap: '10px' }}>
             <div className="filters-search-group">
+                {/* SELECT DE COMUNAS DENTRO DEL PANEL */}
+                <select
+                    name="comuna"
+                    value={fields.comuna}
+                    onChange={handleChange}
+                    className="filters-search-group__input"
+                >
+                    <option value="">Todas las comunas</option>
+                    {comunas.map(c => (
+                        <option key={c} value={c}>{c}</option>
+                    ))}
+                </select>
                 <input
                     className="filters-search-group__input"
                     name="idPoint"

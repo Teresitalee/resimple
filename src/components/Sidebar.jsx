@@ -1,21 +1,19 @@
+import React, { useEffect, useState } from 'react';
 
-const Sidebar = ({ comunas, onSelectComuna, visiblePoints, onPointClick }) => {
+const Sidebar = ({ visiblePoints, onPointClick }) => {
+    const [searchTerm, setSearchTerm] = useState("");
+    useEffect(() => {
+        if (visiblePoints.length === 0) {
+            setSearchTerm(""); // Ahora setSearchTerm sí existe
+        }
+    }, [visiblePoints]);
+
     return (
         <div className="location-sidebar">
             <h2 className="location-sidebar__main-title">Detalle de puntos de ubicación</h2>
-            <div className="location-sidebar__filter">
-                <select
-                    className="location-sidebar__select"
-                    onChange={(e) => onSelectComuna(e.target.value)}
-                >
-                    <option value="">Todas las comunas</option>
-                    {comunas.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-            </div>
-
             <hr className="location-sidebar__divider" />
             <h3 className="location-sidebar__subtitle">
-                Puntos Encontrados <span>({visiblePoints.length})</span>
+                Puntos Encontrados <strong>({visiblePoints.length})</strong>
             </h3>
             <div className="location-sidebar__list">
                 {visiblePoints.map((point, index) => (

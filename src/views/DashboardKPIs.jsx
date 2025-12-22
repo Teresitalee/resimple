@@ -68,7 +68,7 @@ const DashboardKPIs = ({ points }) => {
                 if (data.byMaterial.hasOwnProperty(m)) data.byMaterial[m]++;
             });
 
-            // 5. Capacidad máxima por Company (companyPoint)
+            // 5. Capacidad máxima por Empresa (companyPoint)
             data.maxCapCompany[company] = Math.max(data.maxCapCompany[company] || 0, cap);
 
             // 6. Capacidad máxima por Comuna

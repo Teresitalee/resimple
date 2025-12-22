@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Map, Marker, NavigationControl } from 'react-map-gl/mapbox';
 import Sidebar from '../components/Sidebar';
 import FilterPanel from '../components/FilterPanel';
-import { fetchRecyclingPoints } from '../services/fetchPoints';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
 const MAPBOX_TOKEN = 'pk.eyJ1IjoiZ2ZvdGlub3MiLCJhIjoiY21qY3psaXhrMDE0dDNncTNxaWthNGowZyJ9.4I50H1zXE296kNiq5gtJZA';
@@ -11,104 +10,57 @@ const getDistance = (p1, p2) => {
     return Math.sqrt(Math.pow(p1[0] - p2[0], 2) + Math.pow(p1[1] - p2[1], 2));
 };
 
-const MapPage = () => {
-    const [points, setPoints] = useState([]);
+const MapPage = ({ points, filteredPoints, activeFilters, setActiveFilters, }) => {
     const [viewState, setViewState] = useState({
         longitude: -70.6483,
         latitude: -33.4569,
         zoom: 10
     });
 
-    const [activeFilters, setActiveFilters] = useState({
-        comuna: '',
-        idPoint: '',
-        typePoint: '',
-        namePoint: '',
-        minCapacity: '',
-        maxCapacity: '',
-        selectedMaterials: []
-    });
-
-    useEffect(() => {
-        fetchRecyclingPoints()
-            .then(data => {
-                setPoints(data || []);
-            })
-            .catch(err => {
-                alert("Error de conexión, intenta nuevamente");
-                console.error(err);
-            });
-    }, []);
-
-    const [highlightNearest, setHighlightNearest] = useState(false);
-
-    const filteredPoints = useMemo(() => {
-        if (!Array.isArray(points)) return [];
-
-        return points.filter(feature => {
-            const p = feature.properties;
-            const coords = feature.geometry.coordinates;
-
-            // Validación crucial para evitar error (NaN, NaN)
-            if (!coords || isNaN(coords[0]) || isNaN(coords[1])) return false;
-
-            // NUEVO: Filtro de Materiales Múltiples
-            // Verificamos que cada material seleccionado esté presente en el array p.materials del punto
-            const matchMaterials = (activeFilters.selectedMaterials || []).length === 0 ||
-                activeFilters.selectedMaterials.every(mat => (p.materials || []).includes(mat));
-
-            // Filtro de Materiales (Lógica AND: debe tener todos los seleccionados)
-            const selected = activeFilters.selectedMaterials || [];
-            const pointMats = p.materials || [];
-
-            // Filtro Comuna
-            const matchComuna = activeFilters.comuna === '' ||
-                p.communeInfo?.communeName === activeFilters.comuna;
-
-            // Filtro Nombre Parcial (Requisito: Búsqueda no exacta)
-            const matchName = (p.namePoint || "").toLowerCase()
-                .includes(activeFilters.namePoint.toLowerCase());
-
-            // Filtro ID
-            const matchId = activeFilters.idPoint === '' ||
-                p.idPoint?.toString() === activeFilters.idPoint;
-
-            // Filtro Capacidad
-            const cap = p.capacity || 0;
-            const min = activeFilters.minCapacity === '' ? 0 : parseInt(activeFilters.minCapacity);
-            const max = activeFilters.maxCapacity === '' ? Infinity : parseInt(activeFilters.maxCapacity);
-
-            return matchComuna && matchName && matchId && (cap >= min && cap <= max);
-        });
-    }, [points, activeFilters]);
-
     const nearestPointId = useMemo(() => {
-        if (!highlightNearest || !activeFilters.comuna || filteredPoints.length === 0) return null;
+        // Si no hay comuna seleccionada o el botón está apagado, no calcular
+        if (!activeFilters.highlightNearest || !activeFilters.comuna || filteredPoints.length === 0) return null;
 
-        // Tomamos el centro de la comuna del primer punto encontrado (según estructura Postman)
-        const center = filteredPoints[0].properties.communeInfo.communeCenterPoint;
-        if (!center) return null;
+        // Obtener el centro de la comuna desde la propiedad communeCenterPoint de los datos
+        const center = filteredPoints[0].properties.communeInfo?.communeCenterPoint;
 
-        let closest = filteredPoints[0];
-        let minDest = getDistance(filteredPoints[0].geometry.coordinates, center);
+        if (!center || center.length < 2) return null;
+
+        let closestId = null;
+        let minDest = Infinity;
 
         filteredPoints.forEach(p => {
+            // p.geometry.coordinates son las coordenadas del punto de reciclaje
             const d = getDistance(p.geometry.coordinates, center);
             if (d < minDest) {
                 minDest = d;
-                closest = p;
+                closestId = p.properties.idPoint;
             }
         });
-        return closest.properties.idPoint;
-    }, [highlightNearest, activeFilters.comuna, filteredPoints]);
 
+        return closestId;
+    }, [activeFilters.highlightNearest, activeFilters.comuna, filteredPoints]);
+
+    useEffect(() => {
+        if (activeFilters.highlightNearest && nearestPointId) {
+            const point = filteredPoints.find(p => p.properties.idPoint === nearestPointId);
+            if (point) {
+                setViewState({
+                    longitude: point.geometry.coordinates[0],
+                    latitude: point.geometry.coordinates[1],
+                    zoom: 14,
+                    transitionDuration: 1500
+                });
+            }
+        }
+    }, [nearestPointId, activeFilters.highlightNearest]);
 
     const handleComunaChange = (comuna) => {
-        setActiveFilters(prev => ({ ...prev, comuna }));
-        // Si se deselecciona la comuna, apagamos el destacado
-        if (!comuna) {
-            setHighlightNearest(false);
-        }
+        setActiveFilters(prev => ({
+            ...prev,
+            comuna,
+            highlightNearest: false
+        }));
 
         const feature = points.find(f => f.properties?.communeInfo?.communeName === comuna);
         if (feature) {
@@ -144,21 +96,32 @@ const MapPage = () => {
             />
 
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                <FilterPanel onApply={(f) => setActiveFilters(prev => ({ ...prev, ...f }))} />
-                <div style={{ padding: '10px', background: '#f9f9f9', borderBottom: '1px solid #ccc' }}>
-                    <label style={{ cursor: 'pointer', fontWeight: 'bold' }}>
+                <FilterPanel
+                    onApply={(f) => setActiveFilters(prev => ({ ...prev, ...f }))}
+                    activeFilters={activeFilters}
+                    comunas={comunasUnicas}
+                />
+                <div style={{ padding: '10px' }}>
+                    <label>
                         <input
                             type="radio"
-                            checked={highlightNearest}
-                            onClick={() => {
+                            checked={Boolean(activeFilters.highlightNearest)}
+                            onChange={() => {
                                 if (activeFilters.comuna) {
-                                    setHighlightNearest(!highlightNearest);
+                                    setActiveFilters(prev => ({
+                                        ...prev,
+                                        highlightNearest: !prev.highlightNearest
+                                    }));
+                                }
+                            }}
+                            onClick={() => {
+                                if (activeFilters.highlightNearest) {
+                                    setActiveFilters(prev => ({ ...prev, highlightNearest: false }));
                                 }
                             }}
                             disabled={!activeFilters.comuna}
-                            readOnly
                         />
-                        Ver punto más cercano al centro de {activeFilters.comuna || "la comuna"}
+                        Punto más cercano en {activeFilters.comuna || "seleccione comuna"}
                     </label>
                 </div>
 
